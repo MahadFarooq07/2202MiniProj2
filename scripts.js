@@ -190,6 +190,10 @@ function checkWinner(board) {
 function waitForClick(board) {
     return new Promise((resolve) => {
         const stop = onCellClick((index) => {
+            // taken cell, keep the handler and wait for another click
+            if (board[index]) {
+                return;
+            }
             stop();
             resolve(index);
         });

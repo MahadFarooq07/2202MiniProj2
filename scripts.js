@@ -257,7 +257,45 @@ async function startAsGuest() {
 // The game loop. myMark is 'X' (host) or 'O' (guest) 
 // ---------------------------------------------------------------------
 async function playGame(myMark) {
-    // your code
+    const board = Array(9).fill(null);
+    let turn = 'X';
+    let moveNumber = 0;
+
+    setLabel('me-lbl', myMark);
+    setLabel('game-over-lbl', '');
+
+    while (checkWinner(board) === null) {
+        setLabel('next-lbl', turn);
+
+        let index;
+        if (turn === myMark) {
+            // my turn, wait for a click on an empty cell and send it over
+            index = await waitForClick(board);
+            conn.send({ type: 'move', index, n: moveNumber });
+        } else {
+            // their turn, wait for their move to come in
+            const moveMsg = await waitForMessage(['move']);
+            index = moveMsg.index;
+        }
+
+        board[index] = turn;
+        setCell(index, turn);
+        moveNumber++;
+        turn = turn === 'X' ? 'O' : 'X';
+    }
+
+    setLabel('next-lbl', '');
+    showResult(checkWinner(board), myMark);
+}
+
+function showResult(winner, myMark) {
+    if (winner === 'draw') {
+        setLabel('game-over-lbl', "It's a draw!");
+    } else if (winner === myMark) {
+        setLabel('game-over-lbl', 'You win!');
+    } else {
+        setLabel('game-over-lbl', 'You lose.');
+    }
 }
 
 

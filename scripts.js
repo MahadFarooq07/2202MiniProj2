@@ -289,10 +289,14 @@ async function playGame(myMark) {
     while (checkWinner(board) === null) {
         setLabel('next-lbl', turn);
 
+        // both tabs count down the same turn time, stopped as soon as the wait ends
+        const stopCountdown = startCountdown(TURN_TIME_MS);
+
         let index;
         if (turn === myMark) {
             // my turn, wait for a click on an empty cell and send it over
             index = await waitForClick(board, TURN_TIME_MS);
+            stopCountdown();
             if (index === null) {
                 conn.send({ type: 'forfeit' });
                 endGame('You ran out of time. You lose.');
@@ -302,6 +306,7 @@ async function playGame(myMark) {
         } else {
             // their turn, give them an extra second for network delay
             const moveMsg = await waitForMessage(['move', 'forfeit'], TURN_TIME_MS + 1000);
+            stopCountdown();
             if (moveMsg === null || moveMsg.type === 'forfeit') {
                 endGame('No move from your opponent in time. You win!');
                 return;
@@ -341,7 +346,7 @@ function startCountdown(ms) {
     const endTime = Date.now() + ms;
     const show = () => {
         const secondsLeft = Math.max(0, Math.ceil((endTime - Date.now()) / 1000));
-        // Add a line to put secondsLeft in timer-lbl
+        setLabel('timer-lbl', secondsLeft);
     };
     show();
     // This will call show every 0.25 seconds
@@ -349,6 +354,6 @@ function startCountdown(ms) {
     return () => {
         // Stops the interval
         clearInterval(interval);
-        // You write a line to clear timer-lbl
+        setLabel('timer-lbl', '');
     };
 }

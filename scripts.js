@@ -187,16 +187,27 @@ function checkWinner(board) {
 // You are given a starter version, but you need to modify it so that
 // it keeps waiting for another click if the clicked cell is not empty.
 // ---------------------------------------------------------------------
-function waitForClick(board) {
+function waitForClick(board, timeoutMs) {
     return new Promise((resolve) => {
+        let timer = null;
+
         const stop = onCellClick((index) => {
             // taken cell, keep the handler and wait for another click
             if (board[index]) {
                 return;
             }
             stop();
+            clearTimeout(timer);
             resolve(index);
         });
+
+        // out of time, stop listening and resolve with null
+        if (timeoutMs !== undefined) {
+            timer = setTimeout(() => {
+                stop();
+                resolve(null);
+            }, timeoutMs);
+        }
     });
 }
 
@@ -207,14 +218,25 @@ function waitForClick(board) {
 // ---------------------------------------------------------------------
 function waitForMessage(types, timeoutMs) {
     return new Promise((resolve) => {
+        let timer = null;
+
         const stop = conn.onMessage((msg) => {
             // not a type we care about, keep listening
             if (!types.includes(msg.type)) {
                 return;
             }
             stop();
+            clearTimeout(timer);
             resolve(msg);
         });
+
+        // nothing came in time, stop listening and resolve with null
+        if (timeoutMs !== undefined) {
+            timer = setTimeout(() => {
+                stop();
+                resolve(null);
+            }, timeoutMs);
+        }
     });
 }
 

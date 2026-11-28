@@ -292,11 +292,20 @@ async function playGame(myMark) {
         let index;
         if (turn === myMark) {
             // my turn, wait for a click on an empty cell and send it over
-            index = await waitForClick(board);
+            index = await waitForClick(board, TURN_TIME_MS);
+            if (index === null) {
+                conn.send({ type: 'forfeit' });
+                endGame('You ran out of time. You lose.');
+                return;
+            }
             conn.send({ type: 'move', index, n: moveNumber });
         } else {
-            // their turn, wait for their move to come in
-            const moveMsg = await waitForMessage(['move']);
+            // their turn, give them an extra second for network delay
+            const moveMsg = await waitForMessage(['move', 'forfeit'], TURN_TIME_MS + 1000);
+            if (moveMsg === null || moveMsg.type === 'forfeit') {
+                endGame('No move from your opponent in time. You win!');
+                return;
+            }
             index = moveMsg.index;
         }
 
@@ -306,17 +315,21 @@ async function playGame(myMark) {
         turn = turn === 'X' ? 'O' : 'X';
     }
 
-    setLabel('next-lbl', '');
     showResult(checkWinner(board), myMark);
+}
+
+function endGame(message) {
+    setLabel('next-lbl', '');
+    setLabel('game-over-lbl', message);
 }
 
 function showResult(winner, myMark) {
     if (winner === 'draw') {
-        setLabel('game-over-lbl', "It's a draw!");
+        endGame("It's a draw!");
     } else if (winner === myMark) {
-        setLabel('game-over-lbl', 'You win!');
+        endGame('You win!');
     } else {
-        setLabel('game-over-lbl', 'You lose.');
+        endGame('You lose.');
     }
 }
 

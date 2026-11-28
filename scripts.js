@@ -228,12 +228,28 @@ function waitForMessage(types, timeoutMs) {
 // ---------------------------------------------------------------------
 async function startAsHost() {
     setLabel('game-over-lbl', 'Waiting for someone to join...');
-    // your code
+
+    const hello = await waitForMessage(['hello']);
+    opponentId = hello.from;
+    conn.send({ type: 'welcome', to: opponentId });
+    playGame('X');
 }
 
 async function startAsGuest() {
     setLabel('game-over-lbl', 'Looking for a host...');
-    // your code
+
+    // keep saying hello until a welcome comes back addressed to this tab
+    let welcome = null;
+    while (welcome === null) {
+        conn.send({ type: 'hello' });
+        const msg = await waitForMessage(['welcome']);
+        if (msg.to === conn.id) {
+            welcome = msg;
+        }
+    }
+
+    opponentId = welcome.from;
+    playGame('O');
 }
 
 

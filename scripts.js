@@ -260,12 +260,12 @@ async function startAsHost() {
 async function startAsGuest() {
     setLabel('game-over-lbl', 'Looking for a host...');
 
-    // keep saying hello until a welcome comes back addressed to this tab
+    // say hello every second until a welcome comes back addressed to this tab
     let welcome = null;
     while (welcome === null) {
         conn.send({ type: 'hello' });
-        const msg = await waitForMessage(['welcome']);
-        if (msg.to === conn.id) {
+        const msg = await waitForMessage(['welcome'], 1000);
+        if (msg !== null && msg.to === conn.id) {
             welcome = msg;
         }
     }

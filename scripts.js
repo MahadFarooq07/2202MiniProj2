@@ -151,14 +151,8 @@ document.getElementById('join-btn').onclick = () => {
 // #####################################################################
 
 const TURN_TIME_MS = 60 * 1000;   // 60 seconds per move
-let opponentId = null;            // the other player's tab id 
+let opponentId = null;            // the other player's tab id
 
-// ---------------------------------------------------------------------
-// Return 'X', 'O', 'draw' or null (game not over yet) depending on the
-// state of the board.
-// board should be a 9-element array representing each position
-// ('X', 'O' or null).
-// ---------------------------------------------------------------------
 // every row, column, and diagonal that wins the game
 const WIN_LINES = [
     [0, 1, 2], [3, 4, 5], [6, 7, 8],   // rows
@@ -166,6 +160,12 @@ const WIN_LINES = [
     [0, 4, 8], [2, 4, 6]               // diagonals
 ];
 
+// ---------------------------------------------------------------------
+// Return 'X', 'O', 'draw' or null (game not over yet) depending on the
+// state of the board.
+// board should be a 9-element array representing each position
+// ('X', 'O' or null).
+// ---------------------------------------------------------------------
 function checkWinner(board) {
     for (const [a, b, c] of WIN_LINES) {
         if (board[a] && board[a] === board[b] && board[a] === board[c]) {
@@ -182,10 +182,8 @@ function checkWinner(board) {
 
 // ---------------------------------------------------------------------
 // Wait for a click (as a Promise).
-// Resolve with the index of the next click on an empty cell
-// (or with null if time runs out, once you add timeoutMs).
-// You are given a starter version, but you need to modify it so that
-// it keeps waiting for another click if the clicked cell is not empty.
+// Resolve with the index of the next click on an empty cell,
+// or with null if timeoutMs runs out first.
 // ---------------------------------------------------------------------
 function waitForClick(board, timeoutMs) {
     return new Promise((resolve) => {
@@ -213,8 +211,8 @@ function waitForClick(board, timeoutMs) {
 
 
 // ---------------------------------------------------------------------
-// Resolve with the next message whose type is in the `types` array
-// (or with null if timeoutMs passes first, once you add it).
+// Resolve with the next message whose type is in the `types` array,
+// or with null if timeoutMs passes first.
 // ---------------------------------------------------------------------
 function waitForMessage(types, timeoutMs) {
     return new Promise((resolve) => {
@@ -254,7 +252,7 @@ async function startAsHost() {
     const hello = await waitForMessage(['hello']);
     opponentId = hello.from;
     conn.send({ type: 'welcome', to: opponentId });
-    playGame('X');
+    await playGame('X');
 }
 
 async function startAsGuest() {
@@ -271,12 +269,12 @@ async function startAsGuest() {
     }
 
     opponentId = welcome.from;
-    playGame('O');
+    await playGame('O');
 }
 
 
 // ---------------------------------------------------------------------
-// The game loop. myMark is 'X' (host) or 'O' (guest) 
+// The game loop. myMark is 'X' (host) or 'O' (guest)
 // ---------------------------------------------------------------------
 async function playGame(myMark) {
     const board = Array(9).fill(null);
@@ -323,11 +321,13 @@ async function playGame(myMark) {
     showResult(checkWinner(board), myMark);
 }
 
+// game's over, clear whose turn it is and show the result
 function endGame(message) {
     setLabel('next-lbl', '');
     setLabel('game-over-lbl', message);
 }
 
+// turn checkWinner's result into this tab's win/lose/draw message
 function showResult(winner, myMark) {
     if (winner === 'draw') {
         endGame("It's a draw!");
